@@ -134,9 +134,9 @@ redis:
     tag: 7.2-rc2
   storageClassName: "default"
   pvLabelKey: ""
-  maxmemory: 512mb
+  maxmemory: 2gb
   persistence:
-    size: 1Gi
+    size: 10Gi
     storageClassName: null
     appendonly: true
     appendfsync: everysec
@@ -144,10 +144,10 @@ redis:
   resources:
     requests:
       cpu: 100m
-      memory: 512Mi
+      memory: 2Gi
     limits:
       cpu: "1"
-      memory: 2Gi
+      memory: 4Gi
   startupProbe:
     periodSeconds: 10
     timeoutSeconds: 5

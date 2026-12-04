@@ -31,7 +31,7 @@ services:
       - --no-appendfsync-on-rewrite
       - "no"
       - --maxmemory
-      - ${REDIS_MAXMEMORY:-512mb}
+      - ${REDIS_MAXMEMORY:-2gb}
       - --maxmemory-policy
       - noeviction
     volumes:
@@ -40,10 +40,10 @@ services:
       resources:
         limits:
           cpus: "${REDIS_CPU_LIMIT:-1}"
-          memory: ${REDIS_MEMORY_LIMIT:-2g}
+          memory: ${REDIS_MEMORY_LIMIT:-4g}
         reservations:
           cpus: "${REDIS_CPU_REQUEST:-0.1}"
-          memory: ${REDIS_MEMORY_REQUEST:-512m}
+          memory: ${REDIS_MEMORY_REQUEST:-2g}
     healthcheck:
       test: ["CMD-SHELL", "[ \"$$(redis-cli ping)\" = PONG ]"]
       interval: 10s

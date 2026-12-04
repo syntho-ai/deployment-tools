@@ -1,6 +1,7 @@
 {{- if ne (toString .Values.redis.replicaCount) "1" }}
 {{- fail "redis.replicaCount must be 1: only a single primary is supported, not Redis HA" }}
 {{- end }}
+{{- include "syntho-core.redisDataVolumeCheck" . }}
 {{- $storageClassName := .Values.redis.storageClassName }}
 {{- if ne .Values.redis.persistence.storageClassName nil }}
 {{- $storageClassName = .Values.redis.persistence.storageClassName }}
