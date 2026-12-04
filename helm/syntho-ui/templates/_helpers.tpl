@@ -124,17 +124,21 @@ Volumes and volume mounts of the core-api containers: the user-provided ones plu
 {{- end }}
 
 {{/*
-Number of bytes in a Kubernetes storage quantity such as 10Gi or 500M.
+Number of bytes in a Kubernetes quantity such as 10Gi, 0.5Gi, 1e9 or the API's canonical 1181116006400m.
 */}}
 {{- define "syntho-core.storageBytes" -}}
 {{- $quantity := toString . -}}
-{{- $number := regexFind "^[0-9]+(\\.[0-9]+)?" $quantity -}}
-{{- $suffix := trimPrefix $number $quantity -}}
-{{- $multipliers := dict "" 1 "k" 1000 "M" 1000000 "G" 1000000000 "T" 1000000000000 "Ki" 1024 "Mi" 1048576 "Gi" 1073741824 "Ti" 1099511627776 -}}
-{{- if or (not $number) (not (hasKey $multipliers $suffix)) -}}
-{{- fail (printf "unsupported storage quantity %q: use a number with an optional k, M, G, T, Ki, Mi, Gi or Ti suffix" $quantity) -}}
+{{- if not (regexMatch "^([0-9]+\\.?[0-9]*|\\.[0-9]+)([eE][+-]?[0-9]+|[KMGTPE]i|[numkMGTPE])?$" $quantity) -}}
+{{- fail (printf "invalid storage quantity %q" $quantity) -}}
 {{- end -}}
+{{- $number := regexFind "^([0-9]+\\.?[0-9]*|\\.[0-9]+)" $quantity -}}
+{{- $suffix := trimPrefix $number $quantity -}}
+{{- if regexMatch "^[eE][+-]?[0-9]+$" $suffix -}}
+{{- float64 $quantity -}}
+{{- else -}}
+{{- $multipliers := dict "" 1 "n" 0.000000001 "u" 0.000001 "m" 0.001 "k" 1000 "M" 1000000 "G" 1000000000 "T" 1000000000000 "P" 1000000000000000 "E" 1000000000000000000 "Ki" 1024 "Mi" 1048576 "Gi" 1073741824 "Ti" 1099511627776 "Pi" 1125899906842624 "Ei" 1152921504606846976 -}}
 {{- mulf $number (get $multipliers $suffix) -}}
+{{- end -}}
 {{- end }}
 
 {{/*
@@ -149,7 +153,7 @@ skipped there.
 {{- $pvc := lookup "v1" "PersistentVolumeClaim" .Release.Namespace "redis-data-redis-0" -}}
 {{- if and $pvc (eq (dig "status" "phase" "" $pvc) "Bound") -}}
 {{- $capacity := dig "status" "capacity" "storage" "0" $pvc | toString -}}
-{{- if lt (include "syntho-core.storageBytes" $capacity | float64) $sizeBytes -}}
+{{- if lt (addf (include "syntho-core.storageBytes" $capacity | float64) 1) $sizeBytes -}}
 {{- fail (printf "\n\nThe Redis data PVC redis-data-redis-0 has %s, less than redis.persistence.size %s.\nExpand the PVC and recreate the redis StatefulSet object as described in %s, then run the upgrade again.\nTo keep the current volume, set redis.persistence.size to %s.\n" $capacity $size $docs $capacity) -}}
 {{- end -}}
 {{- end -}}
@@ -163,7 +167,8 @@ skipped there.
 {{- end -}}
 {{- $templateMatches := false -}}
 {{- if $templateSize -}}
-{{- $templateMatches = eq (include "syntho-core.storageBytes" $templateSize | float64) $sizeBytes -}}
+{{- $templateBytes := include "syntho-core.storageBytes" $templateSize | float64 -}}
+{{- $templateMatches = not (or (lt (addf $templateBytes 1) $sizeBytes) (lt (addf $sizeBytes 1) $templateBytes)) -}}
 {{- end -}}
 {{- if not $templateMatches -}}
 {{- $current := "has no data volume" -}}
