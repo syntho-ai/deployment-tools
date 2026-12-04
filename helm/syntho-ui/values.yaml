@@ -134,9 +134,14 @@ redis:
     tag: 7.2-rc2
   storageClassName: "default"
   pvLabelKey: ""
-  maxmemory: 512mb
+  # Unarchived job logs use about 1.2x their raw text size in Redis.
+  maxmemory: 2gb
   persistence:
-    size: 1Gi
+    # Room for the AOF files of the default maxmemory. StatefulSet claim templates are immutable: before upgrading an
+    # installation with a smaller data volume, expand its PVC and recreate the StatefulSet object as described in
+    # https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-kubernetes/operations#resize-the-redis-data-pvc
+    # The upgrade stops with these instructions when that is still needed.
+    size: 10Gi
     storageClassName: null
     appendonly: true
     appendfsync: everysec
@@ -144,10 +149,11 @@ redis:
   resources:
     requests:
       cpu: 100m
-      memory: 512Mi
+      memory: 2Gi
     limits:
       cpu: "1"
-      memory: 2Gi
+      # About twice maxmemory, for AOF rewrite headroom.
+      memory: 4Gi
   startupProbe:
     periodSeconds: 10
     timeoutSeconds: 5

@@ -122,3 +122,55 @@ Volumes and volume mounts of the core-api containers: the user-provided ones plu
 {{- end -}}
 {{- toYaml $mounts }}
 {{- end }}
+
+{{/*
+Number of bytes in a Kubernetes storage quantity such as 10Gi or 500M.
+*/}}
+{{- define "syntho-core.storageBytes" -}}
+{{- $quantity := toString . -}}
+{{- $number := regexFind "^[0-9]+(\\.[0-9]+)?" $quantity -}}
+{{- $suffix := trimPrefix $number $quantity -}}
+{{- $multipliers := dict "" 1 "k" 1000 "M" 1000000 "G" 1000000000 "T" 1000000000000 "Ki" 1024 "Mi" 1048576 "Gi" 1073741824 "Ti" 1099511627776 -}}
+{{- if or (not $number) (not (hasKey $multipliers $suffix)) -}}
+{{- fail (printf "unsupported storage quantity %q: use a number with an optional k, M, G, T, Ki, Mi, Gi or Ti suffix" $quantity) -}}
+{{- end -}}
+{{- mulf $number (get $multipliers $suffix) -}}
+{{- end }}
+
+{{/*
+Stop an upgrade that Kubernetes would reject or that would leave Redis with a data volume smaller than
+redis.persistence.size. lookup returns nothing without cluster access (helm template, Argo CD), so the check is
+skipped there.
+*/}}
+{{- define "syntho-core.redisDataVolumeCheck" -}}
+{{- $size := toString .Values.redis.persistence.size -}}
+{{- $sizeBytes := include "syntho-core.storageBytes" $size | float64 -}}
+{{- $docs := "https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-kubernetes/operations#resize-the-redis-data-pvc" -}}
+{{- $pvc := lookup "v1" "PersistentVolumeClaim" .Release.Namespace "redis-data-redis-0" -}}
+{{- if and $pvc (eq (dig "status" "phase" "" $pvc) "Bound") -}}
+{{- $capacity := dig "status" "capacity" "storage" "0" $pvc | toString -}}
+{{- if lt (include "syntho-core.storageBytes" $capacity | float64) $sizeBytes -}}
+{{- fail (printf "\n\nThe Redis data PVC redis-data-redis-0 has %s, less than redis.persistence.size %s.\nExpand the PVC and recreate the redis StatefulSet object as described in %s, then run the upgrade again.\nTo keep the current volume, set redis.persistence.size to %s.\n" $capacity $size $docs $capacity) -}}
+{{- end -}}
+{{- end -}}
+{{- $statefulSet := lookup "apps/v1" "StatefulSet" .Release.Namespace "redis" -}}
+{{- if $statefulSet -}}
+{{- $templateSize := "" -}}
+{{- range (dig "spec" "volumeClaimTemplates" list $statefulSet) -}}
+{{- if eq (dig "metadata" "name" "" .) "redis-data" -}}
+{{- $templateSize = dig "spec" "resources" "requests" "storage" "" . | toString -}}
+{{- end -}}
+{{- end -}}
+{{- $templateMatches := false -}}
+{{- if $templateSize -}}
+{{- $templateMatches = eq (include "syntho-core.storageBytes" $templateSize | float64) $sizeBytes -}}
+{{- end -}}
+{{- if not $templateMatches -}}
+{{- $current := "has no data volume" -}}
+{{- if $templateSize -}}
+{{- $current = printf "requests %s for its data volume" $templateSize -}}
+{{- end -}}
+{{- fail (printf "\n\nThe redis StatefulSet %s, but redis.persistence.size is %s, and Kubernetes cannot change a StatefulSet's volume claim templates.\nDelete the StatefulSet object while keeping its pod and volumes, then run the upgrade again:\n\n  kubectl delete statefulset redis -n %s --cascade=orphan\n\nSee %s.\n" $current $size .Release.Namespace $docs) -}}
+{{- end -}}
+{{- end -}}
+{{- end }}
