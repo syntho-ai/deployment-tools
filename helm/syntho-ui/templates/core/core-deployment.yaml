@@ -116,22 +116,21 @@ spec:
               cpu: "500m"
               ephemeral-storage: "3Gi"
               memory: "2Gi"
+          startupProbe:
+            httpGet:
+              path: /api/v1/status
+              port: {{ .Values.core.port }}
+            {{- toYaml .Values.core.startupProbe | nindent 12 }}
           readinessProbe:
             httpGet:
               path: /api/v1/status
               port: {{ .Values.core.port }}
-            initialDelaySeconds: 50
-            periodSeconds: 10
-            successThreshold: 1
-            failureThreshold: 3
+            {{- toYaml .Values.core.readinessProbe | nindent 12 }}
           livenessProbe:
             httpGet:
               path: /api/v1/status
               port: {{ .Values.core.port }}
-            initialDelaySeconds: 60
-            periodSeconds: 10
-            successThreshold: 1
-            failureThreshold: 3
+            {{- toYaml .Values.core.livenessProbe | nindent 12 }}
       {{- with .Values.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
