@@ -36,6 +36,18 @@ core:
   ray_address: ray-cluster-head-svc
   core_address: ray-cluster-head-svc
   workers: 1
+  startupProbe:
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30
+  readinessProbe:
+    periodSeconds: 10
+    successThreshold: 1
+    failureThreshold: 3
+  livenessProbe:
+    periodSeconds: 10
+    successThreshold: 1
+    failureThreshold: 3
   # Ref: https://kubernetes.io/docs/tasks/run-application/configure-pdb/
   podDisruptionBudget: {}
   # If uncommented, disables the secret created by the Helm template, in order to change to a secret created differentlky
