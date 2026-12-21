@@ -14,6 +14,19 @@
   </p>
 </div>
 
+> [!IMPORTANT]
+> **This repository is archived and no longer updated.** Syntho now publishes its deployment definitions from a public
+> registry; the files here stay available for reference only.
+>
+> | | Now |
+> | --- | --- |
+> | Helm charts | `oci://synthocharts.azurecr.io/helm/syntho-ui`, `oci://synthocharts.azurecr.io/helm/ray` and `oci://synthocharts.azurecr.io/helm/ray-crds` (`helm show values <chart> --version <chart-version>`) |
+> | Docker Compose | `oras pull synthocharts.azurecr.io/compose/syntho:<version>` |
+>
+> To move an existing deployment, keep your values files or `.env` and follow the upgrade guides for
+> [Kubernetes](https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-kubernetes/upgrade) and
+> [Docker Compose](https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-docker/upgrade).
+
 ### Docker Compose
 
 _The Docker Compose documentation can be found in the Syntho [Documentation](https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-docker)_
