@@ -14,18 +14,21 @@
   </p>
 </div>
 
-> [!IMPORTANT]
-> **This repository is archived and no longer updated.** Syntho now publishes its deployment definitions from a public
-> registry; the files here stay available for reference only.
+> [!WARNING]
+> **This repository is scheduled for archival.** Syntho now publishes its Helm charts and Docker Compose files to a
+> public registry, and new deployment changes are only published there. The files here stay available until the
+> repository is archived: move your deployment before then.
 >
 > | | Now |
 > | --- | --- |
-> | Helm charts | `oci://synthocharts.azurecr.io/helm/syntho-ui`, `oci://synthocharts.azurecr.io/helm/ray` and `oci://synthocharts.azurecr.io/helm/ray-crds` (`helm show values <chart> --version <chart-version>`) |
+> | Helm charts | `oci://synthocharts.azurecr.io/helm/syntho-ui`, `oci://synthocharts.azurecr.io/helm/ray` and `oci://synthocharts.azurecr.io/helm/ray-crds` |
 > | Docker Compose | `oras pull synthocharts.azurecr.io/compose/syntho:<version>` |
 >
-> To move an existing deployment, keep your values files or `.env` and follow the upgrade guides for
-> [Kubernetes](https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-kubernetes/upgrade) and
-> [Docker Compose](https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-docker/upgrade).
+> To move an existing deployment, keep your values files or `.env` and follow the upgrade guide for
+> [Kubernetes](https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-kubernetes/upgrade) or
+> [Docker Compose](https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-docker/upgrade). New deployments follow
+> [Deploy Syntho using Kubernetes](https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-kubernetes) or
+> [Deploy Syntho using Docker Compose](https://docs.syntho.ai/deploy-syntho/deploy-syntho-using-docker).
 
 ### Docker Compose
 
